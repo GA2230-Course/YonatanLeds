@@ -21,15 +21,27 @@ class SolidAnimation implements Animation {
     }
 }
 
+class LedController {
+    private LedSim ledSim;
+
+    public LedController(LedSim ledSim) {
+        this.ledSim = ledSim;
+    }
+
+    public void setAnimation(Animation animation) {
+        animation.apply(this.ledSim);
+    }
+}
+
 public class Main {
     public static void main(String[] args) {
         long startTime = System.currentTimeMillis();
 
         LedSim ledSim = LedSim.createRows(100);
+        LedController controller = new LedController(ledSim);
 
         Animation solidCyan = new SolidAnimation(Color.CYAN);
-
-        solidCyan.apply(ledSim);
+        controller.setAnimation(solidCyan);
 
         long totalRuntime = System.currentTimeMillis() - startTime;
         System.out.println("Program ended. Total runtime: " + totalRuntime + " ms");
