@@ -38,14 +38,74 @@ class BlinkAnimation implements Animation {
 
     @Override
     public void apply(LedSim ledSim) {
-        // get() מחזיר את הזמן בשניות שחלף מאז ה-start() האחרון
         if (stopWatch.get() >= 2.0) {
             showFirstColor = !showFirstColor;
-            stopWatch.start(); // הפעלה מחדש של השעון לסיבוב הבא
+            stopWatch.start();
         }
 
         Color currentColor = showFirstColor ? color1 : color2;
         ledSim.setAll(currentColor);
+        ledSim.apply();
+    }
+}
+
+class TimedAnimation implements Animation {
+    private Animation animation;
+    private double maxDurationSeconds;
+    private StopWatch stopWatch;
+    private boolean isStarted;
+
+    public TimedAnimation(Animation animation, double maxDurationSeconds) {
+        this.animation = animation;
+        this.maxDurationSeconds = maxDurationSeconds;
+        this.stopWatch = new StopWatch();
+        this.isStarted = false;
+    }
+
+    @Override
+    public void apply(LedSim ledSim) {
+        if (!isStarted) {
+            stopWatch.start();
+            isStarted = true;
+        }
+
+        if (stopWatch.get() < maxDurationSeconds) {
+            animation.apply(ledSim);
+        }
+    }
+}
+
+class RainbowRowWaveAnimation implements Animation {
+    private float offset = 0.0f;
+    private float speed;
+    private static final int LEDS_PER_ROW = 10;
+
+    public RainbowRowWaveAnimation(float speed) {
+        this.speed = speed;
+    }
+
+    @Override
+    public void apply(LedSim ledSim) {
+        offset += speed;
+        if (offset > 1.0f) {
+            offset = 0.0f;
+        }
+
+        int totalLeds = ledSim.getLedCount();
+        int totalRows = totalLeds / LEDS_PER_ROW;
+
+        for (int r = 0; r < totalRows; r++) {
+            float hue = offset + ((float) r / totalRows);
+            if (hue > 1.0f) {
+                hue -= 1.0f;
+            }
+
+            Color color = Color.getHSBColor(hue, 1.0f, 1.0f);
+            int start = r * LEDS_PER_ROW;
+            int end = Math.min(start + LEDS_PER_ROW, totalLeds);
+
+            ledSim.setRange(color, start, end);
+        }
         ledSim.apply();
     }
 }
@@ -67,10 +127,11 @@ public class Main {
         LedSim ledSim = LedSim.createRows(100);
         LedController controller = new LedController(ledSim);
 
-        Animation blink = new BlinkAnimation(Color.CYAN, Color.BLACK);
+        Animation wave = new RainbowRowWaveAnimation(0.01f);
+        Animation timedWave = new TimedAnimation(wave, 15.0);
 
         while (true) {
-            controller.setAnimation(blink);
+            controller.setAnimation(timedWave);
 
             try {
                 Thread.sleep(30);
