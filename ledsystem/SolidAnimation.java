@@ -1,4 +1,6 @@
-package ledsystem.ledssim;
+package ledsystem;
+
+import ledsystem.ledssim.LedStrip;
 
 import java.awt.*;
 
