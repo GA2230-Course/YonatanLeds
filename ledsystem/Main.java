@@ -6,6 +6,10 @@ import ledsystem.utils.StopWatch;
 
 interface Animation {
     void apply(LedSim ledSim);
+
+    default boolean isFinished() {
+        return false;
+    }
 }
 
 class SolidAnimation implements Animation {
@@ -63,6 +67,11 @@ class TimedAnimation implements Animation {
     }
 
     @Override
+    public boolean isFinished() {
+        return isStarted && stopWatch.get() >= maxDurationSeconds;
+    }
+
+    @Override
     public void apply(LedSim ledSim) {
         if (!isStarted) {
             stopWatch.start();
@@ -110,6 +119,34 @@ class RainbowRowWaveAnimation implements Animation {
     }
 }
 
+class SequentialAnimationGroup implements Animation {
+    private Animation[] animations;
+    private int currentIndex = 0;
+
+    public SequentialAnimationGroup(Animation... animations) {
+        this.animations = animations;
+    }
+
+    @Override
+    public void apply(LedSim ledSim) {
+        if (currentIndex >= animations.length) {
+            return;
+        }
+
+        Animation current = animations[currentIndex];
+        current.apply(ledSim);
+
+        if (current.isFinished()) {
+            currentIndex++;
+        }
+    }
+
+    @Override
+    public boolean isFinished() {
+        return currentIndex >= animations.length;
+    }
+}
+
 class LedController {
     private LedSim ledSim;
 
@@ -127,11 +164,14 @@ public class Main {
         LedSim ledSim = LedSim.createRows(100);
         LedController controller = new LedController(ledSim);
 
-        Animation wave = new RainbowRowWaveAnimation(0.01f);
-        Animation timedWave = new TimedAnimation(wave, 15.0);
+        Animation redSolid = new TimedAnimation(new SolidAnimation(Color.RED), 3.0);
+        Animation blink = new TimedAnimation(new BlinkAnimation(Color.BLUE, Color.YELLOW), 4.0);
+        Animation wave = new TimedAnimation(new RainbowRowWaveAnimation(0.01f), 5.0);
+
+        Animation sequence = new SequentialAnimationGroup(redSolid, blink, wave);
 
         while (true) {
-            controller.setAnimation(timedWave);
+            controller.setAnimation(sequence);
 
             try {
                 Thread.sleep(30);
