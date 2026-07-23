@@ -1,29 +1,64 @@
 package ledsystem;
 
 import java.awt.Color;
+import java.util.ArrayList;
+import java.util.List;
+import ledsystem.ledssim.LedStrip;
 
-import ledsystem.ledssim.LedSim;
+interface Animation {
+    void apply(LedStrip strip);
+}
+
+class SolidAnimation implements Animation {
+    private final Color color;
+
+    public SolidAnimation(Color color) {
+        this.color = color;
+    }
+
+    @Override
+    public void apply(LedStrip strip) {
+        if (strip != null && color != null) {
+            strip.setAll(color);
+            strip.apply();
+        }
+    }
+}
+
+class LedController {
+    private final LedStrip strip;
+    private final List<Animation> animations = new ArrayList<>();
+
+    public LedController(int stripLength) {
+        this.strip = LedStrip.createRows(stripLength);
+    }
+
+    public void addAnimation(Animation animation) {
+        if (animation != null) {
+            this.animations.add(animation);
+        }
+    }
+
+    public void play() {
+        if (strip == null) {
+            return;
+        }
+
+        for (Animation animation : animations) {
+            if (animation != null) {
+                animation.apply(strip);
+            }
+        }
+    }
+}
 
 public class Main {
     public static void main(String[] args) {
-        long startTime = System.currentTimeMillis();
+        LedController controller = new LedController(100);
 
-        // Initialize the LED simulation with a row layout
-        LedSim ledSim = LedSim.createRows(100);
+        Animation solidCyan = new SolidAnimation(Color.CYAN);
+        controller.addAnimation(solidCyan);
 
-        // Set all LEDs to a specific color
-        ledSim.setAll(Color.CYAN);
-
-        // Set a multiple LEDs to different colors
-        ledSim.setRange(Color.ORANGE, 20, 40);;
-
-        // Set one LED to red
-        ledSim.setLed(Color.RED, 5);
-
-        // Apply the changes to the simulation
-        ledSim.apply();
-
-        long totalRuntime = System.currentTimeMillis() - startTime;
-        System.out.println("Program ended. Total runtime: " + totalRuntime + " ms");
+        controller.play();
     }
 }
